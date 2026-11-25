@@ -172,6 +172,8 @@ public class PlayerCubeController : MonoBehaviour
         }
     }
 
+    public void Snap() => MoveCube(Vector2Int.zero, true);
+
     public void Tilt(float direction, bool snap)
     {
         _sequencer.QueueAction(new SnapAndTiltAction(rotationController, cubeRotator, (int)direction, settingActionTime.Value));

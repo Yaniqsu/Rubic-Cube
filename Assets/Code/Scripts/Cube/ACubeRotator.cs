@@ -139,11 +139,7 @@ public class ACubeRotator : MonoBehaviour
     {
         var rotation = _totalRotation.NormalizeVector();
 
-        var snappedRotation = new Vector3(
-            Mathf.Round(rotation.x / 90f) * 90f,
-            Mathf.Round(rotation.y / 90f) * 90f,
-            Mathf.Round(rotation.z / 90f) * 90f
-        );
+        var snappedRotation = GetSnappedRotation(rotation);
 
         SetRotation(snappedRotation);
         OnSnap?.Invoke();
@@ -189,6 +185,13 @@ public class ACubeRotator : MonoBehaviour
                 yield return e;
         }
     }
+
+    protected static Vector3 GetSnappedRotation(Vector3 rotation)
+        => new Vector3(
+            Mathf.Round(rotation.x / 90f) * 90f,
+            Mathf.Round(rotation.y / 90f) * 90f,
+            Mathf.Round(rotation.z / 90f) * 90f
+        );
 
     private Vector3 GetRotationAxis(Vector2 direction)
     {

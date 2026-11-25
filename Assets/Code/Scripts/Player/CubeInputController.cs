@@ -11,21 +11,23 @@ public class CubeInputController : AInputController
     }
     
     [SerializeField] private string rotate;
-
     [SerializeField] private string move;
-
     [SerializeField] private string tilt;
-
     [SerializeField] private string toggleMode;
+
+    [SerializeField] private float snapWaitTime;
 
     private MoveMode _currentMode = MoveMode.MoveSegment;
     private Vector2Int _arrowsDirection;
+    private float _timePressed;
 
     public UnityEvent<Vector2Int, bool> OnMoveCube;
     public UnityEvent<Vector2> OnMoveSegment;
     public UnityEvent<Vector2> OnMoveSelectedElement;
 
     public UnityEvent<float, bool> OnTilt;
+    public UnityEvent OnSnap;
+
     
     protected override void EnableInputActions()
     {
@@ -36,6 +38,16 @@ public class CubeInputController : AInputController
         RegisterInputAction(move, OnMoveStarted);
 
         RegisterInputAction(tilt, CallOnTilt);
+
+        RegisterInputAction(toggleMode,
+            _ =>
+        {
+            _timePressed = Time.time;
+        }, _ =>
+        {
+            if (Time.time - _timePressed <= snapWaitTime)
+                OnSnap.Invoke();
+        });
     }
 
     private void Update()

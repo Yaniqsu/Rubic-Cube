@@ -73,7 +73,7 @@ public class ObjectRotationController : MonoBehaviour
     private IEnumerator SnapAndRotateRoutine(Vector3 rotation, Vector2Int direction, float time)
     {
         var snapped = Quaternion.Euler(rotation.GetSnappedRotation(90));
-        var offset = Quaternion.AngleAxis(90, new Vector3(direction.y, -direction.x));
+        var offset = Quaternion.AngleAxis(90, new Vector3(-direction.y, direction.x));
         var targetRotation = offset * snapped;
 
         yield return HandleRotation(targetRotation, time);
