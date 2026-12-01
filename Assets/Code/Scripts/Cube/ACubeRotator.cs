@@ -159,7 +159,7 @@ public class ACubeRotator : MonoBehaviour
         }
     }
 
-    protected Vector3Int GetRotatedPosition(Vector3Int pos, Vector3Int rotation)
+    public Vector3Int GetRotatedPosition(Vector3Int pos, Vector3Int rotation)
     {
         var sum = rotation.x + rotation.y + rotation.z;
         var turns = ((sum % 4) + 4) % 4;

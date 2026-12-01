@@ -32,6 +32,7 @@ public class CubeSpawner : MonoBehaviour
 
                     elem.Position = new Vector3Int(x, y, z);
                     elem.OriginalPosition= new Vector3Int(x, y, z);
+                    elem.OriginRight = elem.transform.right;
 
                     yield return elem;
                 }

@@ -14,6 +14,7 @@ public class CubeController : MonoBehaviour
 
     private CubeElement[] _elements;
     private readonly Stack<CubeRotationData> _rotationHistory = new();
+    private readonly Dictionary<CubeElement, CubeElement> _oppositeElements = new();
     private CubeElement _selectedElement;
 
     public int Size { get; private set; }
@@ -32,6 +33,8 @@ public class CubeController : MonoBehaviour
         if (Size == 0) Size = defaultSize;
         
         _elements = spawner.SpawnCube(Size).ToArray();
+
+        CollectOppositeElements();
 
         rotator.Initialize(_elements, Size);
         rotator.OnMove += OnMove;
@@ -55,6 +58,25 @@ public class CubeController : MonoBehaviour
     {
         if (IsCubeSolved())
             OnCubeSolved();
+    }
+
+    private void CollectOppositeElements()
+    {
+        foreach(var e in _elements)
+        {
+            var oppositePosition = GetOppositePosition(e.Position);
+            var elem = GetElement(oppositePosition);
+
+            if (elem != null)
+                _oppositeElements.Add(e, elem);
+        }
+    }
+
+    private Vector3Int GetOppositePosition(Vector3Int position)
+    {
+        var maxN = Size - 1;
+
+        return new Vector3Int(maxN - position.x, maxN - position.y, maxN - position.z);
     }
 
     private void Randomize(int turns)
@@ -82,7 +104,18 @@ public class CubeController : MonoBehaviour
     {
         foreach (var e in _elements)
         {
-            if (e.Position != e.OriginalPosition)
+            var oppositePosition = GetOppositePosition(e.Position);
+            var elem = GetElement(oppositePosition);
+
+            if (elem == null || _oppositeElements[e] != elem)
+                return false;
+        }
+
+        var firstRight = _elements[0].transform.right;
+
+        for(var i = 1; i < _elements.Length; i++)
+        {
+            if (_elements[i].transform.right != firstRight)
                 return false;
         }
 

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Unity.Collections;
 using UnityEngine;
 
@@ -23,6 +24,8 @@ public class CubeElement : MonoBehaviour
     [SerializeField] private MeshRenderer backgroundMesh;
     [SerializeField] private Material defaultMaterial;
     [SerializeField] private Material highlightMaterial;
+
+    public Vector3 OriginRight { get; set; } 
 
 
     public bool EnableTopWall
