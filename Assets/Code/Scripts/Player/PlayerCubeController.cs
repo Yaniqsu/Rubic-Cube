@@ -150,7 +150,7 @@ public class PlayerCubeController : MonoBehaviour
             
             _sequencer.QueueAction(new SetRotationAction(cubeRotator, direction, settingActionTime.Value), () =>
             {
-                if (position.HasValue)
+                if (!cubeController.Solved && position.HasValue)
                 {
                     cubeController.SetSelectedElement(position.Value);
                 }

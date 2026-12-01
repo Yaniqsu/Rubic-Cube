@@ -18,6 +18,7 @@ public class CubeController : MonoBehaviour
     private CubeElement _selectedElement;
 
     public int Size { get; private set; }
+    public bool Solved { get; private set; }
     public bool HasSelectedElement => _selectedElement;
     public Vector3Int? SelectedElementPosition => _selectedElement ? _selectedElement.Position : null;
     public Vector3 ElementFaceNormal { get; private set; }
@@ -125,6 +126,7 @@ public class CubeController : MonoBehaviour
     private void OnCubeSolved()
     {
         ChangeSelectedElement(null, Vector3.zero);
+        Solved = true;
         onCubeSolved?.Invoke();
     }
 
