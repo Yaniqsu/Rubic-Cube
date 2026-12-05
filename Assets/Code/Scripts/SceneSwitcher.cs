@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Threading.Tasks;
 using DG.Tweening;
 using SoundSystem;
 using UnityEngine;
@@ -130,7 +131,6 @@ namespace YNQ.SceneSwitching
 
             yield return new WaitUntil(() => operation.isDone);
 
-            Instance._animation.gameObject.SetActive(false);
             Time.timeScale = 1;
             Instance._switching = false;
 
