@@ -1,162 +1,157 @@
+using System;
 using System.Collections;
 using DG.Tweening;
+using SoundSystem;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
-using UnityEngine.Audio;
 
-public class SceneSwitcher : MonoBehaviour
+namespace YNQ.SceneSwitching
 {
-    private struct SceneLoadRequest
+    [Flags]
+
+    public enum SwitchFlags
     {
-        public int sceneIndex;
-        public string sceneName;
-        public bool useID;
-        public bool useName;
-
-        public SceneLoadRequest(int sceneID)
-        {
-            sceneIndex = sceneID;
-            sceneName = string.Empty;
-            useID = true;
-            useName = false;
-        }
-
-        public SceneLoadRequest(string sceneName)
-        {
-            sceneIndex = -1;
-            this.sceneName = sceneName;
-            useID = false;
-            useName = true;
-        }
+        None = 0,
+        PlayAnimation = 1 << 0,
+        AutoFadeOut = 1 << 1,
     }
 
-    [SerializeField] private Image _blackout;
-    [SerializeField] private Animator _introAnimator;
-    [SerializeField] private CanvasGroup _loadingScreen;
-    [SerializeField] private AudioResource _mapSound;
-
-
-    private static SceneSwitcher _instance;
-    private bool _switching;
-
-    private const float FADE_IN_DURATION = 0.5f;
-    private const float FADE_OUT_DURATION = 0.5f;
-    private const float LOADING_DURATION = 1.5f;
-
-    public static SceneSwitcher Instance
+    public static class SwitchSettings
     {
-        get
+        public static readonly SwitchFlags Default = SwitchFlags.PlayAnimation | SwitchFlags.AutoFadeOut;
+        public static readonly SwitchFlags NoAnimation = SwitchFlags.AutoFadeOut;
+    }
+
+    public class SceneSwitcher : MonoBehaviour
+    {
+        private struct SceneLoadRequest
         {
-            if (_instance == null)
+            public int sceneIndex;
+            public string sceneName;
+
+            public bool useID;
+            public bool useName;
+            public float fadeOutDuration;
+            public SwitchFlags flags;
+
+            public SceneLoadRequest(int sceneID, float fadeOutDuration, SwitchFlags flags)
             {
-                _instance = Instantiate(Resources.Load<SceneSwitcher>("SceneSwitcher"));
-                DontDestroyOnLoad(_instance);
+                sceneIndex = sceneID;
+                sceneName = string.Empty;
+                this.fadeOutDuration = fadeOutDuration;
+                this.flags = flags;
+
+                useID = true;
+                useName = false;
             }
-            return _instance;
-        }
-    }
 
-    public static void SwitchScene(string sceneName, bool playMapAnimation = false, bool openMap = true)
-    {
-        if (Instance == null || Instance._switching)
-            return;
-
-        Instance._switching = true;
-
-        Instance._blackout.DOFade(1, FADE_IN_DURATION)
-            .SetUpdate(true)
-            .onComplete = () => Instance.StartCoroutine(
-                playMapAnimation
-                    ? HandleSceneTransitionWithAnimation(new SceneLoadRequest(sceneName), openMap)
-                    : HandleSceneTransition(new SceneLoadRequest(sceneName))
-            );
-    }
-
-    public static void SwitchScene(int sceneID)
-    {
-        if (Instance == null || Instance._switching)
-            return;
-
-        Instance._switching = true;
-
-        Instance._blackout.DOFade(1, FADE_IN_DURATION)
-            .SetUpdate(true)
-            .onComplete = () => Instance.StartCoroutine(HandleSceneTransition(new SceneLoadRequest(sceneID)));
-    }
-
-    private static IEnumerator HandleSceneTransition(SceneLoadRequest request)
-    {
-        var operation = request.useID
-            ? SceneManager.LoadSceneAsync(request.sceneIndex)
-            : SceneManager.LoadSceneAsync(request.sceneName);
-
-        if (operation == null)
-            yield break;
-
-        yield return new WaitUntil(() => operation.isDone);
-
-        Instance._loadingScreen.alpha = 1f;
-        yield return new WaitForSeconds(LOADING_DURATION);
-        Instance._loadingScreen.alpha = 0f;
-
-        Time.timeScale = 1;
-        Instance._switching = false;
-
-        Instance._blackout.DOFade(0, FADE_OUT_DURATION)
-            .SetUpdate(UpdateType.Fixed);
-    }
-
-    private static IEnumerator HandleSceneTransitionWithAnimation(SceneLoadRequest request, bool openMap)
-    {
-        yield return Instance.StartCoroutine(PlayIntroAnimation(openMap));
-
-        var operation = request.useID
-            ? SceneManager.LoadSceneAsync(request.sceneIndex)
-            : SceneManager.LoadSceneAsync(request.sceneName);
-
-        if (operation == null)
-            yield break;
-
-        yield return new WaitUntil(() => operation.isDone);
-
-        if (!openMap)
-        {
-            Instance._loadingScreen.alpha = 1f;
-            yield return new WaitForSeconds(LOADING_DURATION);
-            Instance._loadingScreen.alpha = 0f;
-        }
-
-        Time.timeScale = 1;
-        Instance._switching = false;
-        Instance._introAnimator.gameObject.SetActive(false);
-
-        Instance._blackout.DOFade(0, FADE_OUT_DURATION)
-            .SetUpdate(UpdateType.Fixed)
-            .OnComplete(() =>
+            public SceneLoadRequest(string sceneName, float fadeOutDuration, SwitchFlags flags)
             {
-                //PauseMenuManager.CanBePaused = true;
-            });
-    }
+                sceneIndex = -1;
+                this.sceneName = sceneName;
+                this.fadeOutDuration = fadeOutDuration;
+                this.flags = flags;
 
-    public static IEnumerator PlayIntroAnimation(bool expandMap)
-    {
-        Instance._introAnimator.gameObject.SetActive(true);
-        Instance._introAnimator.Play("MapIntro", 0, expandMap ? 1f : 0f);
-        Instance._introAnimator.SetFloat("speed", expandMap ? -1f : 1f);
-        yield return null;
+                useID = false;
+                useName = true;
+            }
 
-        while (true)
-        {
-            var state = Instance._introAnimator.GetCurrentAnimatorStateInfo(0);
-            float time = state.normalizedTime;
-
-            if (expandMap ? time <= 0f : time >= 1f)
-                break;
-
-            yield return null;
+            public bool Check(SwitchFlags flags)
+                => (this.flags & flags) == flags;
         }
 
-        Instance._introAnimator.gameObject.SetActive(false);
+        [SerializeField] private Image _blackout;
+        [SerializeField] private GameObject _animation;
+        [SerializeField] private Canvas mainCanvas;
+        [SerializeField] private Canvas animationCanvas;
+
+        private static SceneSwitcher _instance;
+        private bool _switching;
+
+        private const float FADE_IN_DURATION = 0.3f;
+        private const float FADE_OUT_DURATION = 1;
+
+        public static SceneSwitcher Instance
+        {
+            get
+            {
+                if (_instance == null)
+                {
+                    _instance = Instantiate(Resources.Load<SceneSwitcher>("SceneSwitcher"));
+                    DontDestroyOnLoad(_instance);
+                }
+
+                return _instance;
+            }
+        }
+
+        private static void SwitchScene(SceneLoadRequest request)
+        {
+            if (Instance == null || Instance._switching)
+                return;
+
+            Instance._switching = true;
+            Instance.mainCanvas.gameObject.SetActive(true);
+
+            Instance._blackout.DOFade(1, FADE_IN_DURATION)
+                .SetUpdate(true)
+                .onComplete = () => 
+                {
+                    Instance.StartCoroutine(HandleSceneTransition(request));
+
+                    if (request.Check(SwitchFlags.PlayAnimation))
+                        Instance.animationCanvas.gameObject.SetActive(true);
+                };
+        }
+
+        public static void SwitchScene(string sceneName, SwitchFlags flags)
+            => SwitchScene(new SceneLoadRequest(sceneName, FADE_OUT_DURATION, flags));
+
+        public static void SwitchScene(int sceneID, SwitchFlags flags)
+            => SwitchScene(new SceneLoadRequest(sceneID, FADE_OUT_DURATION, flags));
+
+        public static void SwitchScene(string sceneName) =>
+            SwitchScene(new SceneLoadRequest(sceneName, FADE_OUT_DURATION, SwitchSettings.Default));
+
+        public static void SwitchScene(int sceneID) =>
+            SwitchScene(new SceneLoadRequest(sceneID, FADE_OUT_DURATION, SwitchSettings.Default));
+
+        private static IEnumerator HandleSceneTransition(SceneLoadRequest request)
+        {
+            Instance._animation.SetActive(true);
+
+            var operation = request.useID
+                ? SceneManager.LoadSceneAsync(request.sceneIndex)
+                : SceneManager.LoadSceneAsync(request.sceneName);
+
+            if (operation == null)
+                yield break;
+
+            yield return new WaitUntil(() => operation.isDone);
+
+            Instance._animation.gameObject.SetActive(false);
+            Time.timeScale = 1;
+            Instance._switching = false;
+
+            if (request.Check(SwitchFlags.AutoFadeOut))
+            {
+                Hide();
+            }
+        }
+
+        public static void Hide()
+        {
+            Instance.animationCanvas.gameObject.SetActive(false);
+
+            Instance._blackout.DOFade(0, FADE_OUT_DURATION)
+                .SetUpdate(UpdateType.Fixed)
+                .SetDelay(0.2f)
+                .OnComplete(() =>
+                {
+                    Instance.mainCanvas.gameObject.SetActive(false);
+                });
+        }
     }
+
 }

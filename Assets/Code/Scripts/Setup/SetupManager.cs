@@ -6,6 +6,7 @@ using UnityEngine.Audio;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using YNQ.InputField;
+using YNQ.SceneSwitching;
 
 public class SetupManager : MonoBehaviour, IMenuComponent
 {
@@ -70,7 +71,7 @@ public class SetupManager : MonoBehaviour, IMenuComponent
 
         AudioManager.PlayAudio(startGameSound, MixerGroups.UI);
 
-        SceneManager.LoadSceneAsync("Game Scene");
+        SceneSwitcher.SwitchScene("Game Scene", SwitchFlags.AutoFadeOut | SwitchFlags.PlayAnimation);
     }
 
     public bool CanGoBack() => true;

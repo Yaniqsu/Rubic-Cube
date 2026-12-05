@@ -3,6 +3,7 @@ using SoundSystem;
 using UnityEngine;
 using UnityEngine.Audio;
 using UnityEngine.SceneManagement;
+using YNQ.SceneSwitching;
 using YNQ.Settings;
 
 public class PauseMenuManager : AMenuManager
@@ -44,7 +45,7 @@ public class PauseMenuManager : AMenuManager
         dialogBox.OnPositiveButtonClicked += () =>
         {
             Time.timeScale = 1;
-            SceneManager.LoadScene("Main Menu");
+            SceneSwitcher.SwitchScene("Main Menu", SwitchFlags.AutoFadeOut | SwitchFlags.PlayAnimation);
         };
     }
 
