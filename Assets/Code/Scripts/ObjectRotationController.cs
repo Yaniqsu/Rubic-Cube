@@ -5,8 +5,11 @@ using UnityEngine;
 public class ObjectRotationController : MonoBehaviour
 {
     [SerializeField] private Transform objTransform;
+    [SerializeField] private float maxRotationSpeed;
+    [SerializeField] private float rotationDrag = 2;
 
     private Transform _cameraTransform;
+    private Vector3 _currentRotation;
 
     public Vector3 RotationEuler => objTransform.localEulerAngles;
 
@@ -20,9 +23,19 @@ public class ObjectRotationController : MonoBehaviour
         _cameraTransform = Camera.main.transform;
     }
 
+    private void Update()
+    {
+        if(_currentRotation.magnitude > 0)
+        {
+            objTransform.Rotate(_currentRotation, Space.World);
+
+            _currentRotation = Vector3.MoveTowards(_currentRotation, Vector3.zero, rotationDrag);
+        }
+    }
+
     public void Rotate(Vector2 delta, float speed)
     {
-        objTransform.Rotate(GetRotateVector(speed * delta), Space.World);
+        _currentRotation = Vector3.ClampMagnitude(GetRotateVector(speed * delta), maxRotationSpeed);
     }
 
     public void SnapAndRotate(Vector3 rotation, Vector2Int direction, float time)

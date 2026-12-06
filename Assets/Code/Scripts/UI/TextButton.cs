@@ -43,7 +43,7 @@ public class TextButton : Selectable
         SetText(text);
     }
 
-    protected override void OnValidate()
+    protected void OnValidate()
     {
         gameObject.name = $"Button: {text}";
         SetText(text);
